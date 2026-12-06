@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -9,6 +9,59 @@
 #include <vector>
 #include <cstdint>
 #include <cstring>
+
+// Brawlhalla uses the Apollo/AIR runtime. Its top-level window does not
+// resolve through FindWindowA(NULL, title) on every system, while the
+// class+title search does. Fall back to process-name enumeration so the
+// hook still attaches when the title changes or is localized.
+static std::string to_utf8_string(const wchar_t* value) {
+    if (!value) return {};
+    const int needed = WideCharToMultiByte(CP_UTF8, 0, value, -1, nullptr, 0, nullptr, nullptr);
+    if (needed <= 0) return {};
+    std::string out(static_cast<size_t>(needed) - 1, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, value, -1, out.data(), needed, nullptr, nullptr);
+    return out;
+}
+
+static HWND FindGameWindow(const char* windowName) {
+    HWND hwnd = FindWindowA("ApolloRuntimeContentWindow", windowName);
+    if (hwnd) return hwnd;
+    hwnd = FindWindowA(nullptr, windowName);
+    if (hwnd) return hwnd;
+
+    PROCESSENTRY32W pe{};
+    pe.dwSize = sizeof(pe);
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return nullptr;
+    DWORD pid = 0;
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            const std::string exe = to_utf8_string(pe.szExeFile);
+            if (_stricmp(exe.c_str(), "Brawlhalla.exe") == 0) {
+                pid = pe.th32ProcessID;
+                break;
+            }
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    if (!pid) return nullptr;
+
+    struct WindowByPid {
+        DWORD pid;
+        HWND hwnd;
+    } ctx{pid, nullptr};
+    EnumWindows(+[](HWND handle, LPARAM param) -> BOOL {
+        auto* c = reinterpret_cast<WindowByPid*>(param);
+        DWORD owner = 0;
+        GetWindowThreadProcessId(handle, &owner);
+        if (owner == c->pid && IsWindowVisible(handle)) {
+            c->hwnd = handle;
+            return FALSE;
+        }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&ctx));
+    return ctx.hwnd;
+}
 
 // Minimal Win32 process-memory helper used by the diagnostic tools and bot.
 class Memory {
@@ -21,7 +74,7 @@ public:
     }
 
     bool init(const char* windowName, HWND& out) {
-        HWND hwnd = FindWindowA(NULL, windowName);
+        HWND hwnd = FindGameWindow(windowName);
         if (!hwnd) return false;
         out = hwnd;
         GetWindowThreadProcessId(hwnd, &pID);

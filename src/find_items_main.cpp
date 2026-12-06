@@ -1,5 +1,6 @@
-﻿
+
 #include "memory.h"
+#include "updater.h"
 #include <windows.h>
 #include <iostream>
 #include <cstdio>
@@ -17,6 +18,10 @@ std::string hexAddr(uintptr_t v) {
 }
 
 int main() {
+    if (XpeUpdate::CheckAndInstall([](const std::string& m) { std::cout << "[update] " << m << "\n"; }, "find_items.exe") == 1) {
+        std::cout << "update installed - restarting...\n";
+        return 0;
+    }
     std::cout << "=== Brawlhalla entity diagnostics ===\n";
     std::cout << "Enter a match before running this tool. Press ENTER to snapshot the\n";
     std::cout << "captured entity array, then repeat with a weapon on the ground.\n\n";

@@ -60,6 +60,23 @@ Verificado: ambos fuentes pasan `g++ -fsyntax-only -std=c++20` (WinLibs/MinGW-w6
 - Las tablas de ataque/hitbox son aproximaciones, no la simulación interna completa.
 - Las constantes de teclas deben coincidir con tus bindings de teclado.
 
+## Actualizacion automatica
+
+Tanto `autoplay.exe` como `find_items.exe` se auto-actualizan al arrancar:
+
+1. Consultan el ultimo release de este repositorio (`releases/latest/download/version.txt`).
+2. Si hay una version mas nueva, descargan el exe oficial, lo validan y lo dejan listo.
+3. Al cerrar, un script reemplaza el binario y relanza la herramienta. El exe anterior queda como `<nombre>.bak`.
+
+Notas:
+
+- Todo son llamadas con timeout; sin internet la herramienta arranca normal.
+- Desactiva la comprobacion con la variable de entorno `XPE_NO_UPDATE_CHECK=1`.
+- La version oficial se estampa en el exe al compilar (define `XPE_TOOL_VERSION`); los builds locales se reportan como `0.0.0-dev`.
+
+## Compilacion automatica (CI)
+
+El workflow `.github/workflows/build.yml` compila en cada push a `main` (y en PRs) con MSVC x64 en GitHub Actions, y publica el artefacto `XPEBot-Autoplay-windows-x64`. Cada tag `v*` crea ademas un GitHub Release con `autoplay.exe`, `find_items.exe`, `version.txt`, `SHA256SUMS.txt` y el paquete zip. La version del release se estampa en los ejecutables, de modo que el auto-update apunta siempre al ultimo tag.
 ## Nota
 
 Proyecto de terceros no afiliado a Blue Mammoth Games / Ubisoft. Investigación educativa y de interoperabilidad; úsalo solo donde tengas permiso y bajo tu propio riesgo.

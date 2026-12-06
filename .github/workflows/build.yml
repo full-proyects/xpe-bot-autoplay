@@ -1,0 +1,78 @@
+name: XPE Bot Autoplay Build and Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: XPE Autoplay - Windows x64 build
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compute version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          } else {
+            $v = "0.0.0-dev.$env:GITHUB_RUN_NUMBER"
+          }
+          "XPE_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Output "Version: $v"
+
+      - name: Setup MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Compile autoplay and find_items
+        shell: cmd
+        run: |
+          cl /nologo /EHsc /std:c++20 /O2 /W4 /permissive- /DNDEBUG /D_WINDOWS /DNOMINMAX /DXPE_TOOL_VERSION="\"%XPE_VERSION%\"" src\autoplay_main.cpp /Fe:release\autoplay.exe /link user32.lib gdi32.lib kernel32.lib winhttp.lib
+          if errorlevel 1 exit /b 1
+          cl /nologo /EHsc /std:c++20 /O2 /W4 /permissive- /DNDEBUG /D_WINDOWS /DNOMINMAX /DXPE_TOOL_VERSION="\"%XPE_VERSION%\"" src\find_items_main.cpp /Fe:release\find_items.exe /link user32.lib kernel32.lib winhttp.lib
+          if errorlevel 1 exit /b 1
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Copy-Item README.md, OFFSETS.md -Destination release\
+          Set-Content -Path release\version.txt -Value $env:XPE_VERSION -NoNewline
+          $hashes = Get-FileHash release\autoplay.exe, release\find_items.exe -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" }
+          $hashes | Set-Content -Path release\SHA256SUMS.txt
+          Compress-Archive -Path release\* -DestinationPath XPEBot-Autoplay-windows-x64.zip -Force
+          Get-ChildItem release | Select-Object Name, Length | Format-Table
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XPEBot-Autoplay-windows-x64
+          path: |
+            XPEBot-Autoplay-windows-x64.zip
+            release\autoplay.exe
+            release\find_items.exe
+            release\version.txt
+            release\SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            XPEBot-Autoplay-windows-x64.zip
+            release/autoplay.exe
+            release/find_items.exe
+            release/version.txt
+            release/SHA256SUMS.txt

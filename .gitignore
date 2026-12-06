@@ -4,6 +4,5 @@ bin/
 *.o
 *.pdb
 *.ilk
-autoplay_decisions.log
-autoplay_diagnostics.log
+*.log
 *.csv

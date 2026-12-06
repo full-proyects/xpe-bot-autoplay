@@ -1,4 +1,4 @@
-﻿
+
 #include "memory.h"
 #include "attack_table.h"
 #include "hitbox_table.h"
@@ -15,6 +15,7 @@
 #include <iomanip>
 #include <cctype>
 #include <chrono>
+#include "updater.h"
 
 // Windows console dashboard. Rendering is throttled independently from the
 // 60 Hz decision loop so diagnostics do not affect gameplay timing.
@@ -1042,6 +1043,11 @@ namespace Esp {
 int main() {
     Con::Init();
     srand((unsigned)GetTickCount64());
+    if (XpeUpdate::CheckAndInstall([](const std::string& m) { Con::RawLine(m, Con::CYAN); }, "autoplay.exe") == 1) {
+        Con::RawLine("update installed - restarting...", Con::GREEN);
+        std::cout << std::flush;
+        return 0;
+    }
     Con::RawLine("BRAWLHALLA AUTOPLAY - STARTING", Con::BRIGHT);
     Con::RawLine("F1 bot | F2 ESP | F3 air/dash | F4 recalibrate | F10 safe exit", Con::GRAY);
     Con::RawLine("Finding the process and installing the hook...", Con::YELLOW);
