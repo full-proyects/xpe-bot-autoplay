@@ -35,6 +35,10 @@ jobs:
         with:
           arch: x64
 
+      - name: Prepare output folder
+        shell: cmd
+        run: if not exist release mkdir release
+
       - name: Compile autoplay and find_items
         shell: cmd
         run: |

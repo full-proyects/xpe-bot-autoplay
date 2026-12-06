@@ -104,7 +104,7 @@ bool HttpGet(const std::wstring& path, std::string& out) {
         WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, &redirect, sizeof(redirect));
 
         const wchar_t* headers = L"User-Agent: XPEBot-Autoplay\r\nAccept: */*\r\n";
-        if (!WinHttpSendRequest(request, headers, -1L, WINHTTP_NO_REQUEST_DATA, 0, 0, 0)) break;
+        if (!WinHttpSendRequest(request, headers, (DWORD)-1L, WINHTTP_NO_REQUEST_DATA, 0, 0, 0)) break;
         if (!WinHttpReceiveResponse(request, NULL)) break;
 
         DWORD status = 0, size = sizeof(status);
