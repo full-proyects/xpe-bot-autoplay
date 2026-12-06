@@ -24,7 +24,7 @@ static std::string hexAddr(uintptr_t v) {
     return buf;
 }
 
-static void Snapshot(const Memory& mem, uintptr_t pointer_array) {
+static void Snapshot(Memory& mem, uintptr_t pointer_array) {
     std::vector<uintptr_t> dps;
     for (int i = 0; i < 50; i++) {
         uintptr_t dp = mem.read<uintptr_t>(pointer_array + i * 8);
